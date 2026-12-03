@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="КТО11В ДГТУ" />
+  <meta name="theme-color" content="#0d1117" />
+  <title>КТО11В • ДГТУ</title>
+  <style>
+    :root {
+      --bg: #0d1117; --card: #161b22; --border: #30363d;
+      --accent: #2f81f7; --accent-soft: rgba(47, 129, 247, 0.15);
+      --green: #3fb950; --orange: #d29922; --text: #f0f6fc; --muted: #8b949e;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 28px);
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Roboto, sans-serif;
+    }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 14px 0 10px; }
+    h1 { font-size: 21px; margin: 0; font-weight: 700; }
+    .week-badge {
+      background: var(--accent-soft); color: var(--accent);
+      border: 1px solid rgba(47, 129, 247, 0.4); padding: 6px 12px;
+      border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .timer-card {
+      background: linear-gradient(145deg, #161b22, #1c2331); border: 1px solid var(--border);
+      border-radius: 20px; padding: 18px; margin-bottom: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+    .status-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    .status-pill { padding: 3px 10px; border-radius: 12px; font-weight: 600; font-size: 12px; }
+    .pill-active { background: rgba(63, 185, 80, 0.18); color: var(--green); }
+    .pill-break { background: rgba(210, 153, 34, 0.18); color: var(--orange); }
+    .pill-idle { background: rgba(139, 148, 158, 0.18); color: var(--muted); }
+    .countdown { font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; margin: 4px 0; }
+    .current-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 12px; line-height: 1.35; }
+    .progress-bar { width: 100%; height: 6px; background: #21262d; border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.5s linear; }
+    .days-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 16px; user-select: none; }
+    .day-btn { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 10px 0; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .day-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .lesson-list { display: flex; flex-direction: column; gap: 10px; }
+    .lesson-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; display: flex; gap: 12px; align-items: center; }
+    .lesson-card.now { border-color: var(--green); background: rgba(63, 185, 80, 0.06); }
+    .lesson-num { width: 34px; height: 34px; border-radius: 10px; background: #21262d; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; flex-shrink: 0; user-select: none; }
+    .lesson-info { flex: 1; min-width: 0; }
+    .lesson-time { font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+    .lesson-name { font-size: 14px; font-weight: 600; line-height: 1.3; }
+    .lesson-meta { font-size: 12px; color: var(--accent); margin-top: 4px; }
+    .empty-slot { opacity: 0.4; }
+    .edit-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); border-radius: 10px; padding: 6px 10px; font-size: 12px; cursor: pointer; flex-shrink: 0; user-select: none; }
+    .note-box { margin-top: 16px; padding: 12px 14px; background: rgba(210, 153, 34, 0.1); border: 1px solid rgba(210, 153, 34, 0.3); border-radius: 14px; font-size: 12px; color: #e3b341; line-height: 1.4; }
+    .reset-btn { display: block; width: 100%; margin-top: 14px; padding: 11px; background: transparent; border: 1px solid var(--border); border-radius: 12px; color: var(--muted); font-size: 13px; cursor: pointer; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); align-items: center; justify-content: center; padding: 20px; z-index: 100; }
+    .modal.open { display: flex; }
+    .modal-box { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 20px; width: 100%; max-width: 380px; }
+    .modal-box h3 { margin: 0 0 14px; font-size: 18px; }
+    input { width: 100%; padding: 12px; margin-bottom: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-size: 15px; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 6px; }
+    .btn { flex: 1; padding: 12px; border-radius: 12px; border: none; font-weight: 600; font-size: 15px; cursor: pointer; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-cancel { background: #21262d; color: var(--text); }
+  </style>
+</head>
+<body>
+<header>
+  <h1>КТО11В • ДГТУ</h1>
+  <button class="week-badge" id="weekToggle">15 неделя (След.)</button>
+</header>
+<div class="timer-card">
+  <div class="status-row">
+    <span id="statusLabel">Сегодня</span>
+    <span class="status-pill pill-idle" id="statusPill">Ожидание</span>
+  </div>
+  <div class="countdown" id="countdown">--:--:--</div>
+  <div class="current-title" id="currentTitle">Загрузка расписания...</div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+</div>
+<div class="days-tabs" id="daysTabs"></div>
+<div class="lesson-list" id="lessonList"></div>
+<div class="note-box">Ауд. <b>204/2</b> находится по адресу: пер. Лермонтова, д. 18 (студенческий билет обязателен). Для 14-й недели пары можно заполнить кнопкой «Изм.».</div>
+<button class="reset-btn" id="resetBtn">Сбросить к исходному расписанию</button>
+<div class="modal" id="editModal">
+  <div class="modal-box">
+    <h3 id="modalTitle">Редактировать пару</h3>
+    <input type="text" id="subjInput" placeholder="Название предмета" />
+    <input type="text" id="roomInput" placeholder="Аудитория (напр. 303/2)" />
+    <input type="text" id="typeInput" placeholder="Вид занятия и преп." />
+    <div class="modal-actions">
+      <button class="btn btn-cancel" id="cancelBtn">Отмена</button>
+      <button class="btn btn-primary" id="saveBtn">Сохранить</button>
+    </div>
+  </div>
+</div>
+<script>
+  var BELLS = [
+    { num: 1, start: "08:20", end: "09:55" }, { num: 2, start: "10:05", end: "11:40" },
+    { num: 3, start: "12:10", end: "13:45" }, { num: 4, start: "13:55", end: "15:30" },
+    { num: 5, start: "15:40", end: "17:15" }, { num: 6, start: "17:25", end: "19:00" },
+    { num: 7, start: "19:10", end: "20:45" }
+  ];
+  var DAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+  var DEFAULT_SCHEDULE = {
+    "next_0_3": { subj: "История России", room: "201/2", type: "Лек.+пр. • проф. Кузнецов В.И." },
+    "next_0_4": { subj: "История России", room: "201/2", type: "Лек.+пр. • проф. Кузнецов В.И." },
+    "next_0_5": { subj: "Основы инклюзивной культуры и дефектологических знаний", room: "303/2", type: "Пр.+пр. • доц. Усова И.В." },
+    "next_0_6": { subj: "Основы инклюзивной культуры и дефектологических знаний", room: "303/2", type: "Пр.+пр. • доц. Усова И.В." },
+    "next_1_1": { subj: "Основы российской государственности", room: "110/1", type: "Лек.+пр. • доц. Сахарова Ю.В." },
+    "next_1_2": { subj: "Основы российской государственности", room: "110/1", type: "Лек.+пр. • доц. Сахарова Ю.В." },
+    "next_1_3": { subj: "Физическая культура и спорт", room: "103/1", type: "Пр.+пр. • ст. преп. Солоцкая И.В." },
+    "next_1_4": { subj: "Физическая культура и спорт", room: "103/1", type: "Пр.+пр. • ст. преп. Солоцкая И.В." },
+    "next_2_3": { subj: "Самостоятельная работа студентов", room: "Дом", type: "СРС" },
+    "next_3_1": { subj: "Информатика и ИКТ", room: "311/1", type: "Лаб.+лаб. • доц. Кочковая Н.В." },
+    "next_3_2": { subj: "Информатика и ИКТ", room: "311/1", type: "Лаб.+лаб. • доц. Кочковая Н.В." },
+    "next_3_5": { subj: "Иностранный язык (английский)", room: "303/2", type: "Пр.+пр. • доц. Усова И.В." },
+    "next_3_6": { subj: "Иностранный язык (английский)", room: "303/2", type: "Пр.+пр. • доц. Усова И.В." },
+    "next_4_6": { subj: "Экономическая теория", room: "113/1", type: "Лек. • доц. Иванова Е.В." },
+    "next_5_2": { subj: "Химия", room: "104/1", type: "Лек.+лаб. • ст. преп. Пучкина Т.С." },
+    "next_5_3": { subj: "Химия", room: "104/1", type: "Лек.+лаб. • ст. преп. Пучкина Т.С." },
+    "next_5_4": { subj: "Основы проектной деятельности", room: "110/1", type: "Пр.+пр. • доц. Иванова Е.В." },
+    "next_5_5": { subj: "Основы проектной деятельности", room: "110/1", type: "Пр.+пр. • доц. Иванова Е.В." }
+  };
+  function safeGet(k, def) { try { return localStorage.getItem(k) || def; } catch (e) { return def; } }
+  function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  var currentWeek = safeGet("kto11v_week_v2", "next");
+  var rawDay = new Date().getDay();
+  var selectedDay = rawDay === 0 ? 0 : Math.min(rawDay - 1, 5);
+  var saved = null;
+  try { saved = JSON.parse(safeGet("kto11v_schedule_v2", "null")); } catch (e) {}
+  var schedule = saved || Object.assign({}, DEFAULT_SCHEDULE);
+  var editingSlot = null;
+  try {
+    var c = document.createElement("canvas"); c.width = 180; c.height = 180;
+    var ctx = c.getContext("2d"); ctx.fillStyle = "#2f81f7"; ctx.fillRect(0, 0, 180, 180);
+    ctx.fillStyle = "#ffffff"; ctx.font = "bold 40px -apple-system, sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("КТО11В", 90, 92);
+    var link = document.createElement("link"); link.rel = "apple-touch-icon";
+    link.href = c.toDataURL("image/png"); document.head.appendChild(link);
+  } catch (e) {}
+  function toSec(hhmm) { var p = hhmm.split(":").map(Number); return p[0] * 3600 + p[1] * 60; }
+  function formatSec(sec) {
+    return String(Math.floor(sec / 3600)).padStart(2, "0") + ":" +
+           String(Math.floor((sec % 3600) / 60)).padStart(2, "0") + ":" +
+           String(sec % 60).padStart(2, "0");
+  }
+  function getSlotKey(w, d, n) { return w + "_" + d + "_" + n; }
+  function renderTabs() {
+    var container = document.getElementById("daysTabs"); container.innerHTML = "";
+    DAYS.forEach(function(d, idx) {
+      var btn = document.createElement("button");
+      btn.className = "day-btn" + (idx === selectedDay ? " active" : "");
+      btn.textContent = d;
+      btn.onclick = function() { selectedDay = idx; renderTabs(); renderLessons(); };
+      container.appendChild(btn);
+    });
+  }
+  function renderLessons() {
+    var list = document.getElementById("lessonList"); list.innerHTML = "";
+    var now = new Date(); var todayIdx = now.getDay() - 1;
+    var nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+    BELLS.forEach(function(bell) {
+      var data = schedule[getSlotKey(currentWeek, selectedDay, bell.num)];
+      var isNow = selectedDay === todayIdx && nowSec >= toSec(bell.start) && nowSec < toSec(bell.end);
+      var card = document.createElement("div");
+      card.className = "lesson-card" + (isNow ? " now" : "") + (!data ? " empty-slot" : "");
+      var numDiv = document.createElement("div"); numDiv.className = "lesson-num"; numDiv.textContent = bell.num;
+      var infoDiv = document.createElement("div"); infoDiv.className = "lesson-info";
+      var timeDiv = document.createElement("div"); timeDiv.className = "lesson-time"; timeDiv.textContent = bell.start + " – " + bell.end;
+      var nameDiv = document.createElement("div"); nameDiv.className = "lesson-name"; nameDiv.textContent = data ? data.subj : "Нет пары";
+      infoDiv.appendChild(timeDiv); infoDiv.appendChild(nameDiv);
+      if (data && (data.room || data.type)) {
+        var metaDiv = document.createElement("div"); metaDiv.className = "lesson-meta";
+        var parts = [];
+        if (data.room) parts.push("ауд. " + data.room);
+        if (data.type) parts.push(data.type);
+        metaDiv.textContent = parts.join(" • ");
+        infoDiv.appendChild(metaDiv);
+      }
+      var editBtn = document.createElement("button"); editBtn.className = "edit-btn"; editBtn.textContent = "Изм.";
+      editBtn.onclick = function() { openModal(bell.num, data); };
+      card.appendChild(numDiv); card.appendChild(infoDiv); card.appendChild(editBtn);
+      list.appendChild(card);
+    });
+  }
+  function openModal(num, data) {
+    editingSlot = num;
+    document.getElementById("modalTitle").textContent = DAYS[selectedDay] + ", " + num + "-я пара";
+    document.getElementById("subjInput").value = data ? data.subj : "";
+    document.getElementById("roomInput").value = data ? data.room : "";
+    document.getElementById("typeInput").value = data ? data.type : "";
+    document.getElementById("editModal").classList.add("open");
+  }
+  function closeModal() { document.getElementById("editModal").classList.remove("open"); }
+  document.getElementById("cancelBtn").onclick = closeModal;
+  document.getElementById("editModal").onclick = function(e) { if (e.target === this) closeModal(); };
+  document.addEventListener("keydown", function(e) { if (e.key === "Escape") closeModal(); });
+  document.getElementById("saveBtn").onclick = function() {
+    var subj = document.getElementById("subjInput").value.trim();
+    var room = document.getElementById("roomInput").value.trim();
+    var type = document.getElementById("typeInput").value.trim();
+    var key = getSlotKey(currentWeek, selectedDay, editingSlot);
+    if (subj) { schedule[key] = { subj: subj, room: room, type: type }; } else { delete schedule[key]; }
+    safeSet("kto11v_schedule_v2", JSON.stringify(schedule));
+    closeModal(); renderLessons(); updateTimer();
+  };
+  document.getElementById("resetBtn").onclick = function() {
+    if (confirm("Вернуть исходное расписание 15-й недели?")) {
+      schedule = Object.assign({}, DEFAULT_SCHEDULE);
+      safeSet("kto11v_schedule_v2", JSON.stringify(schedule));
+      renderLessons(); updateTimer();
+    }
+  };
+  document.getElementById("weekToggle").onclick = function() {
+    currentWeek = currentWeek === "next" ? "curr" : "next";
+    safeSet("kto11v_week_v2", currentWeek);
+    document.getElementById("weekToggle").textContent = currentWeek === "next" ? "15 неделя (След.)" : "14 неделя (Текущая)";
+    renderLessons(); updateTimer();
+  };
+  function updateTimer() {
+    var now = new Date(); var todayIdx = now.getDay() - 1;
+    var nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+    var label = document.getElementById("statusLabel"); var pill = document.getElementById("statusPill");
+    var countdown = document.getElementById("countdown"); var title = document.getElementById("currentTitle");
+    var fill = document.getElementById("progressFill");
+    label.textContent = "Сегодня (" + (todayIdx >= 0 && todayIdx <= 5 ? DAYS[todayIdx] : "Вс") + ")";
+    if (todayIdx < 0 || todayIdx > 5) {
+      pill.className = "status-pill pill-idle"; pill.textContent = "Выходной";
+countdown.textContent = "Отдых"; title.textContent = "Сегодня пар нет (впереди Пн, 15 неделя)"; fill.style.width = "0%"; return;
+}
+var todayLessons = BELLS.filter(function(b) { return schedule[getSlotKey(currentWeek, todayIdx, b.num)]; });
+if (todayLessons.length === 0) {
+pill.className = "status-pill pill-idle"; pill.textContent = "Свободный день";
+countdown.textContent = "Пар нет"; title.textContent = "На выбранную неделю пар на сегодня нет"; fill.style.width = "0%"; return;
+}
+for (var i = 0; i < todayLessons.length; i++) {
+var b = todayLessons[i]; var s = toSec(b.start); var e = toSec(b.end);
+var lesson = schedule[getSlotKey(currentWeek, todayIdx, b.num)];
+var roomText = lesson.room ? " (ауд. " + lesson.room + ")" : "";
+if (nowSec >= s && nowSec < e) {
+pill.className = "status-pill pill-active"; pill.textContent = "Идёт " + b.num + "-я пара";
+countdown.textContent = formatSec(e - nowSec); title.textContent = lesson.subj + roomText;
+fill.style.width = (((nowSec - s) / (e - s)) * 100) + "%"; return;
+}
+if (nowSec < s) {
+pill.className = "status-pill pill-break"; pill.textContent = i === 0 ? "До начала пар" : "Перемена";
+countdown.textContent = formatSec(s - nowSec);
+title.textContent = "Далее в " + b.start + ": " + lesson.subj + roomText;
+if (i === 0) { fill.style.width = "0%"; } else {
+var prevEnd = toSec(todayLessons[i - 1].end);
+fill.style.width = Math.max(0, Math.min(100, ((nowSec - prevEnd) / (s - prevEnd)) * 100)) + "%";
+}
+return;
+}
+}
+pill.className = "status-pill pill-idle"; pill.textContent = "Завершено";
+countdown.textContent = "00:00:00"; title.textContent = "На сегодня все пары закончились"; fill.style.width = "100%";
+}
+document.getElementById("weekToggle").textContent = currentWeek === "next" ? "15 неделя (След.)" : "14 неделя (Текущая)";
+renderTabs(); renderLessons(); updateTimer(); setInterval(updateTimer, 1000);
+</script>
+</body>
+</html>
